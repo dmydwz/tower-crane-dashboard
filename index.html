@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>徐工塔机海外市场支持大屏</title>
+<style>
+  :root{
+    --bg:#060b14; --panel:#0c1524; --panel2:#101c2e;
+    --border:#1a2d47; --text:#c9d9ef; --muted:#6a83a6;
+    --accent:#2f8cff; --accent2:#00d4aa; --warn:#f5a623; --danger:#ff5c5c;
+    --glow:0 0 12px rgba(47,140,255,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;
+    min-height:100vh; overflow-x:hidden;
+  }
+  /* 头部 */
+  .header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 28px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg,#0a1422 0%,#060b14 100%);
+    position:sticky; top:0; z-index:50;
+  }
+  .header h1{
+    font-size:22px; font-weight:600; letter-spacing:2px;
+    background:linear-gradient(90deg,#fff,#5aa8ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .header-meta{display:flex;gap:22px;font-size:12px;color:var(--muted);align-items:center}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);
+    display:inline-block;margin-right:5px;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  /* 三栏布局 */
+  .grid{
+    display:grid; grid-template-columns:1fr 1.15fr 1fr;
+    gap:14px; padding:14px 18px 24px; max-width:1920px; margin:0 auto;
+  }
+  .col{display:flex;flex-direction:column;gap:14px}
+  /* 卡片 */
+  .card{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:10px; padding:14px 16px; position:relative;
+    box-shadow:var(--glow); cursor:pointer; transition:.18s;
+    flex:1; min-height:0; overflow:hidden;
+  }
+  .card:hover{border-color:rgba(47,140,255,.45); transform:translateY(-1px)}
+  .card::before{
+    content:""; position:absolute; top:0; left:0; width:3px; height:100%;
+    background:linear-gradient(180deg,var(--accent),transparent); border-radius:10px 0 0 10px;
+  }
+  .card-title{
+    font-size:13px; color:#9ab4d8; display:flex;
+    justify-content:space-between; align-items:center; margin-bottom:10px;
+    letter-spacing:.5px;
+  }
+  .card-title .drill-hint{
+    font-size:10px; color:var(--accent); border:1px solid rgba(47,140,255,.3);
+    padding:2px 7px; border-radius:10px; opacity:.85;
+  }
+  /* KPI 指标行 */
+  .kpi-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .kpi{
+    flex:1; min-width:100px; background:var(--panel2);
+    border-radius:8px; padding:10px 12px; border:1px solid #16283f;
+  }
+  .kpi .label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .kpi .value{font-size:22px;font-weight:700;color:#fff;line-height:1.2}
+  .kpi .value small{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px}
+  .kpi .delta{font-size:11px;margin-top:3px}
+  .up{color:var(--accent2)} .down{color:var(--danger)}
+  /* 进度条 */
+  .bar-wrap{margin-top:6px}
+  .bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px}
+  .bar-track{height:6px;background:#16283f;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s}
+  .bar-fill.warn{background:linear-gradient(90deg,var(--warn),#ffcf6b)}
+  /* 图表容器 */
+  .chart-box{height:120px;position:relative}
+  /* 滚动区域 */
+  .scroll-area{max-height:135px;overflow-y:auto;padding-right:4px}
+  .scroll-area::-webkit-scrollbar{width:3px}
+  .scroll-area::-webkit-scrollbar-thumb{background:#1e3a5c;border-radius:3px}
+  .scroll-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:6px 0;border-bottom:1px solid #111e30;font-size:12px;
+  }
+  .scroll-item:last-child{border-bottom:none}
+  .tag{font-size:10px;padding:1px 6px;border-radius:8px}
+  .tag.done{background:rgba(0,212,170,.12);color:var(--accent2)}
+  .tag.doing{background:rgba(245,166,35,.12);color:var(--warn)}
+  .tag.risk{background:rgba(255,92,92,.12);color:var(--danger)}
+  /* 地图/网点简化列表 */
+  .node-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+  .node{
+    background:var(--panel2);border-radius:6px;padding:6px 8px;
+    display:flex;justify-content:space-between;border:1px solid #14253a;
+  }
+  .node .n-name{color:#9ab4d8}
+  .node .n-count{color:var(--accent2);font-weight:600}
+  /* 排行 */
+  .rank-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-bottom:1px solid #111e30}
+  .rank-item:last-child{border-bottom:none}
+  .rank-no{width:18px;height:18px;border-radius:50%;background:#16283f;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);flex-shrink:0}
+  .rank-no.top{background:var(--accent);color:#fff}
+  .rank-name{flex:1;color:#c9d9ef}
+  .rank-score{color:var(--accent2);font-weight:600;font-size:12px}
+  /* 下钻弹窗 */
+  .modal-mask{
+    display:none;position:fixed;inset:0;background:rgba(2,6,12,.82);
+    backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;
+  }
+  .modal-mask.open{display:flex}
+  .modal{
+    background:#0c1524;border:1px solid #1e3a5c;border-radius:14px;
+    width:min(92vw,760px);max-height:82vh;overflow-y:auto;padding:22px 24px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+  }
+  .modal h3{font-size:16px;color:#fff;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+  .modal-close{
+    background:none;border:1px solid #2a4a6e;color:#8aa8cc;border-radius:6px;
+    padding:4px 12px;cursor:pointer;font-size:12px;
+  }
+  .modal-close:hover{border-color:var(--accent);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #16283f}
+  th{color:var(--muted);font-weight:500;font-size:11px}
+  td{color:#b8cce4}
+  .status-ok{color:var(--accent2)} .status-warn{color:var(--warn)} .status-bad{color:var(--danger)}
+  /* 响应式 */
+  @media(max-width:1100px){
+    .grid{grid-template-columns:1fr 1fr}
+    .col:nth-child(3){grid-column:span 2}
+  }
+  @media(max-width:680px){
+    .grid{grid-template-columns:1fr;padding:10px}
+    .header h1{font-size:16px}
+    .header-meta{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>徐工塔机海外市场支持大屏</h1>
+  <div class="header-meta">
+    <span><span class="live-dot"></span>数据自动刷新</span>
+    <span id="clock"></span>
+    <span>覆盖 14 大区 · 2000+ 服务网点</span>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- ==================== 左栏 ==================== -->
+  <div class="col">
+
+    <!-- 左上：服务/质量年度指标 -->
+    <div class="card" onclick="openDrill('svcQuality')">
+      <div class="card-title">
+        <span>服务 · 质量年度指标</span>
+        <span class="drill-hint">点击查看月度</span>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="label">24h服务完成率</div>
+          <div class="value">93.6<small>%</small></div>
+          <div class="delta up">目标 95% · 差 1.4pp</div>
+        </div>
+        <div class="kpi">
+          <div class="label">客户满意度</div>
+          <div class="value">4.72<small>/5</small></div>
+          <div class="delta up">同比 +0.06</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>年度服务完工率</span><span>91.2% / 95%</span></div>
+        <div class="bar-track"><div class="bar-fill warn" style="width:96%"></div></div>
+      </div>
+      <div class="bar-wrap" style="margin-top:8px">
+        <div class="bar-label"><span>质量一次修复率</span><span>88.4% / 92%</span></div>
+        <div class="bar-track"><div class="bar-fill warn" style="width:96%"></div></div>
+      </div>
+    </div>
+
+    <!-- 左中：服务单类型分布 -->
+    <div class="card" onclick="openDrill('svcOrder')">
+      <div class="card-title">
+        <span>服务单类型分布 · 完成情况</span>
+        <span class="drill-hint">点击查看明细</span>
+      </div>
+      <div id="svcOrderBars"></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:right">
+        本期总量 <b style="color:#fff" id="svcTotal">—</b> 单 · 闭环率 <b style="color:var(--accent2)" id="svcClosure">—</b>
+      </div>
+    </div>
+
+    <!-- 左下：全球服务网点分布 -->
+    <div class="card" onclick="openDrill('svcNetwork')">
+      <div class="card-title">
+        <span>全球服务网点分布</span>
+        <span class="drill-hint">点击查看区域</span>
+      </div>
+      <div class="node-list" id="networkNodes"></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px">
+        依据“徐州总库 + 区域中心库 + 国家库 + 经销商/项目库”四级网络，服务网点2000+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 中栏 ==================== -->
+  <div class="col">
+
+    <!-- 中上：市场支持单 -->
+    <div class="card" onclick="openDrill('mktSupport')">
+      <div class="card-title">
+        <span>市场支持单 · 类型 / 闭环</span>
+        <span class="drill-hint">点击查看明细</span>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi" style="flex:0 0 auto;min-width:120px">
+          <div class="label">本期总量</div>
+          <div class="value" id="mktTotal">—</div>
+        </div>
+        <div class="kpi" style="flex:0 0 auto;min-width:120px">
+          <div class="label">已闭环</div>
+          <div class="value" style="color:var(--accent2)" id="mktClosed">—</div>
+        </div>
+        <div class="kpi" style="flex:0 0 auto;min-width:100px">
+          <div class="label">闭环率</div>
+          <div class="value" id="mktRate">—</div>
+        </div>
+      </div>
+      <div id="mktTypeBars"></div>
+    </div>
+
+    <!-- 中中：型谱及软文资料滚动 -->
+    <div class="card" onclick="openDrill('typeSpectrum')">
+      <div class="card-title">
+        <span>型谱 · 软文资料完成情况（滚动）</span>
+        <span class="drill-hint">点击查看型号</span>
+      </div>
+      <div class="scroll-area" id="spectrumScroll"></div>
+    </div>
+
+    <!-- 中下：服务人员绩效排行 -->
+    <div class="card" onclick="openDrill('performance')">
+      <div class="card-title">
+        <span>服务人员绩效评价排行</span>
+        <span class="drill-hint">点击查看维度</span>
+      </div>
+      <div id="perfRank"></div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 右栏 ==================== -->
+  <div class="col">
+
+    <!-- 右上：备件指标 -->
+    <div class="card" onclick="openDrill('partsKpi')">
+      <div class="card-title">
+        <span>备件指标 · 完成情况</span>
+        <span class="drill-hint">点击查看月度</span>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="label">24h备件可得率</div>
+          <div class="value">86.3<small>%</small></div>
+          <div class="delta up">目标 90%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">72h交付达成率</div>
+          <div class="value">94.1<small>%</small></div>
+          <div class="delta up">承诺 95%</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>库存周转目标完成</span><span>78% / 85%</span></div>
+        <div class="bar-track"><div class="bar-fill warn" style="width:92%"></div></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px">
+        专业备件储备近30亿元 · 覆盖7万种品类
+      </div>
+    </div>
+
+    <!-- 右中：备件网点布局 -->
+    <div class="card" onclick="openDrill('partsNetwork')">
+      <div class="card-title">
+        <span>备件网点布局 · 备货情况</span>
+        <span class="drill-hint">点击查看网点</span>
+      </div>
+      <div class="node-list" id="partsNodes"></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px">
+        全球四级备件网络 · 区域中心库 / 国家库 / 经销商库
+      </div>
+    </div>
+
+    <!-- 右下：市场洞察报告 -->
+    <div class="card" onclick="openDrill('insight')">
+      <div class="card-title">
+        <span>市场洞察报告完成情况</span>
+        <span class="drill-hint">点击查看区域</span>
+      </div>
+      <div id="insightBars"></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:right">
+        月度产品线分析报告 · 情报收集覆盖率 <b style="color:var(--accent2)">82%</b>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== 下钻弹窗 ==================== -->
+<div class="modal-mask" id="modalMask" onclick="closeDrill(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3>
+      <span id="modalTitle">明细</span>
+      <button class="modal-close" onclick="closeDrill()">关闭</button>
+    </h3>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   示例数据层（生产环境替换为 fetch API 调用）
+   ========================================================= */
+const DATA = {
+  /* 左上月度 */
+  svcQualityMonthly: [
+    {m:'1月', complete:92.1, satisfy:4.68, fix:87.2},
+    {m:'2月', complete:90.8, satisfy:4.66, fix:86.5},
+    {m:'3月', complete:94.2, satisfy:4.73, fix:89.1},
+    {m:'4月', complete:93.1, satisfy:4.70, fix:88.0},
+    {m:'5月', complete:95.0, satisfy:4.75, fix:90.3},
+    {m:'6月', complete:93.6, satisfy:4.72, fix:88.4}
+  ],
+  /* 左中服务单 */
+  svcOrder: [
+    {type:'故障维修', count:386, closed:361},
+    {type:'安装调试', count:172, closed:168},
+    {type:'巡检保养', count:248, closed:239},
+    {type:'整改升级', count:94, closed:82},
+    {type:'技术支援', count:63, closed:58}
+  ],
+  /* 左下网点 */
+  network: [
+    {region:'亚太', cnt:412},{region:'中亚', cnt:186},
+    {region:'非洲', cnt:298},{region:'中东', cnt:241},
+    {region:'欧洲', cnt:167},{region:'南美', cnt:204},
+    {region:'北美', cnt:98},{region:'大洋洲', cnt:62}
+  ],
+  /* 中上市场支持单 */
+  mktSupport: {
+    total: 217, closed: 189,
+    types: [
+      {type:'技术方案支持', count:68, closed:62},
+      {type:'投标资料支持', count:54, closed:51},
+      {type:'客户考察接待', count:37, closed:36},
+      {type:'定制化需求对接', count:33, closed:24},
+      {type:'售后协同', count:25, closed:16}
+    ]
+  },
+  /* 中中型谱软文 */
+  spectrum: [
+    {model:'XGT600-25S', region:'中亚', status:'done', pct:100},
+    {model:'XGL425E-25S', region:'中东', status:'done', pct:100},
+    {model:'XGT7020-12', region:'东南亚', status:'doing', pct:72},
+    {model:'XGTL750', region:'非洲', status:'doing', pct:58},
+    {model:'XGTT100CII', region:'南美', status:'done', pct:100},
+    {model:'XGA6013-8S', region:'欧洲', status:'doing', pct:41},
+    {model:'XGT8020-16', region:'大洋洲', status:'risk', pct:18},
+    {model:'XGT160C', region:'中亚', status:'done', pct:100}
+  ],
+  /* 中下绩效 */
+  perf: [
+    {name:'张卫国', region:'中亚大区', score:96.2, dims:{响应时效:95,完工质量:97,客户满意度:96,技术赋能:94}},
+    {name:'Li Wei', region:'中东大区', score:94.8, dims:{响应时效:93,完工质量:96,客户满意度:95,技术赋能:93}},
+    {name:'Ahmed H.', region:'非洲大区', score:92.5, dims:{响应时效:91,完工质量:94,客户满意度:93,技术赋能:90}},
+    {name:'王海涛', region:'东南亚大区', score:90.7, dims:{响应时效:92,完工质量:89,客户满意度:91,技术赋能:88}},
+    {name:'Dmitri K.', region:'欧洲大区', score:88.3, dims:{响应时效:86,完工质量:90,客户满意度:89,技术赋能:87}}
+  ],
+  /* 右上备件月度 */
+  partsMonthly: [
+    {m:'1月', avail:83.2, delivery:92.0, turnover:71},
+    {m:'2月', avail:82.7, delivery:91.4, turnover:69},
+    {m:'3月', avail:86.0, delivery:94.3, turnover:75},
+    {m:'4月', avail:85.1, delivery:93.2, turnover:74},
+    {m:'5月', avail:87.4, delivery:95.1, turnover:80},
+    {m:'6月', avail:86.3, delivery:94.1, turnover:78}
+  ],
+  /* 右中备件网点 */
+  partsNodes: [
+    {name:'迪拜区域中心库', stock:'92%', value:'A级'},
+    {name:'约翰内斯堡国家库', stock:'87%', value:'A级'},
+    {name:'圣保罗区域中心库', stock:'84%', value:'B级'},
+    {name:'雅加达国家库', stock:'79%', value:'B级'},
+    {name:'阿拉木图国家库', stock:'76%', value:'B级'},
+    {name:'内罗毕经销商库', stock:'63%', value:'C级'}
+  ],
+  /* 右下洞察 */
+  insight: [
+    {region:'中亚', done:8, total:9},
+    {region:'中东', done:7, total:9},
+    {region:'非洲', done:6, total:9},
+    {region:'东南亚', done:7, total:9},
+    {region:'南美', done:5, total:9},
+    {region:'欧洲', done:4, total:9}
+  ]
+};
+
+/* =========================================================
+   渲染函数
+   ========================================================= */
+function renderSvcOrder(){
+  const el = document.getElementById('svcOrderBars');
+  const total = DATA.svcOrder.reduce((s,i)=>s+i.count,0);
+  const closed = DATA.svcOrder.reduce((s,i)=>s+i.closed,0);
+  el.innerHTML = DATA.svcOrder.map(i=>{
+    const pct = Math.round(i.closed/i.count*100);
+    return `<div class="bar-wrap">
+      <div class="bar-label"><span>${i.type}</span><span>${i.closed}/${i.count} · ${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('svcTotal').textContent = total;
+  document.getElementById('svcClosure').textContent = Math.round(closed/total*100)+'%';
+}
+
+function renderNetwork(){
+  document.getElementById('networkNodes').innerHTML = DATA.network.map(n=>
+    `<div class="node"><span class="n-name">${n.region}</span><span class="n-count">${n.cnt}</span></div>`
+  ).join('');
+}
+
+function renderMktSupport(){
+  const d = DATA.mktSupport;
+  document.getElementById('mktTotal').textContent = d.total;
+  document.getElementById('mktClosed').textContent = d.closed;
+  document.getElementById('mktRate').textContent = Math.round(d.closed/d.total*100)+'%';
+  document.getElementById('mktTypeBars').innerHTML = d.types.map(i=>{
+    const pct = Math.round(i.closed/i.count*100);
+    return `<div class="bar-wrap">
+      <div class="bar-label"><span>${i.type}</span><span>${i.closed}/${i.count} · ${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderSpectrum(){
+  const map = {done:['done','已完成'],doing:['doing','进行中'],risk:['risk','滞后']};
+  document.getElementById('spectrumScroll').innerHTML = DATA.spectrum.map(s=>{
+    const [cls,label] = map[s.status];
+    return `<div class="scroll-item">
+      <span>${s.model} <small style="color:var(--muted)">· ${s.region}</small></span>
+      <span><span class="tag ${cls}">${label}</span> <b style="color:#fff;margin-left:6px">${s.pct}%</b></span>
+    </div>`;
+  }).join('');
+}
+
+function renderPerf(){
+  document.getElementById('perfRank').innerHTML = DATA.perf.map((p,i)=>
+    `<div class="rank-item">
+      <span class="rank-no ${i<3?'top':''}">${i+1}</span>
+      <span class="rank-name">${p.name} <small style="color:var(--muted)">${p.region}</small></span>
+      <span class="rank-score">${p.score}</span>
+    </div>`
+  ).join('');
+}
+
+function renderPartsNodes(){
+  document.getElementById('partsNodes').innerHTML = DATA.partsNodes.map(n=>
+    `<div class="node"><span class="n-name">${n.name}</span><span class="n-count">${n.stock}</span></div>`
+  ).join('');
+}
+
+function renderInsight(){
+  document.getElementById('insightBars').innerHTML = DATA.insight.map(i=>{
+    const pct = Math.round(i.done/i.total*100);
+    return `<div class="bar-wrap">
+      <div class="bar-label"><span>${i.region}</span><span>${i.done}/${i.total} · ${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill ${pct<60?'warn':''}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================
+   下钻弹窗
+   ========================================================= */
+const DRILL = {
+  svcQuality: {
+    title: '服务·质量 月度完成情况',
+    html: () => table(['月份','24h完成率','满意度','一次修复率'],
+      DATA.svcQualityMonthly.map(r=>[r.m, r.complete+'%', r.satisfy, r.fix+'%']),
+      (r,i)=> i===5 ? ['','','',''] : null)
+  },
+  svcOrder: {
+    title: '服务单明细',
+    html: () => table(['类型','总量','已闭环','闭环率','状态'],
+      DATA.svcOrder.map(r=>{
+        const pct = Math.round(r.closed/r.count*100);
+        return [r.type, r.count, r.closed, pct+'%', pct>=95?'正常':pct>=88?'关注':'滞后'];
+      }),
+      r=> [null,null,null,null, r[4]==='正常'?'status-ok':r[4]==='关注'?'status-warn':'status-bad'])
+  },
+  svcNetwork: {
+    title: '服务网点 — 区域明细',
+    html: () => table(['区域','服务网点数','占比'],
+      DATA.network.map(n=>[n.region, n.cnt, (n.cnt/DATA.network.reduce((s,i)=>s+i.cnt,0)*100).toFixed(1)+'%']))
+  },
+  mktSupport: {
+    title: '市场支持单明细',
+    html: () => table(['类型','总量','已闭环','未闭环','闭环率'],
+      DATA.mktSupport.types.map(r=>{
+        const pct = Math.round(r.closed/r.count*100);
+        return [r.type, r.count, r.closed, r.count-r.closed, pct+'%'];
+      }))
+  },
+  typeSpectrum: {
+    title: '型谱 · 软文资料 — 型号明细',
+    html: () => table(['型号','区域','状态','完成度'],
+      DATA.spectrum.map(s=>[s.model, s.region, s.status==='done'?'已完成':s.status==='doing'?'进行中':'滞后', s.pct+'%']),
+      r=>[null,null,r[2]==='已完成'?'status-ok':r[2]==='进行中'?'status-warn':'status-bad',null])
+  },
+  performance: {
+    title: '绩效评价 — 维度明细',
+    html: () => {
+      let h = `<table><thead><tr><th>姓名</th><th>区域</th><th>响应时效</th><th>完工质量</th><th>客户满意度</th><th>技术赋能</th><th>综合</th></tr></thead><tbody>`;
+      DATA.perf.forEach(p=>{
+        h += `<tr><td>${p.name}</td><td>${p.region}</td><td>${p.dims.响应时效}</td><td>${p.dims.完工质量}</td><td>${p.dims.客户满意度}</td><td>${p.dims.技术赋能}</td><td style="color:var(--accent2);font-weight:600">${p.score}</td></tr>`;
+      });
+      return h+'</tbody></table>';
+    }
+  },
+  partsKpi: {
+    title: '备件指标 — 月度完成情况',
+    html: () => table(['月份','24h可得率','72h交付达成','周转目标完成'],
+      DATA.partsMonthly.map(r=>[r.m, r.avail+'%', r.delivery+'%', r.turnover+'%']))
+  },
+  partsNetwork: {
+    title: '备件网点 — 备货明细',
+    html: () => table(['网点','备货充足率','分级','状态'],
+      DATA.partsNodes.map(n=>[n.name, n.stock, n.value,
+        parseFloat(n.stock)>=85?'充足':parseFloat(n.stock)>=75?'关注':'偏低']),
+      r=>[null,null,null, r[3]==='充足'?'status-ok':r[3]==='关注'?'status-warn':'status-bad'])
+  },
+  insight: {
+    title: '市场洞察报告 — 区域明细',
+    html: () => table(['区域','已完成','应完成','完成率','状态'],
+      DATA.insight.map(r=>{
+        const pct = Math.round(r.done/r.total*100);
+        return [r.region, r.done, r.total, pct+'%', pct>=80?'正常':pct>=60?'关注':'滞后'];
+      }),
+      r=>[null,null,null,null, r[4]==='正常'?'status-ok':r[4]==='关注'?'status-warn':'status-bad'])
+  }
+};
+
+function table(headers, rows, statusFn){
+  let h = `<table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach((row,ri)=>{
+    const st = statusFn ? statusFn(row,ri) : null;
+    h += '<tr>' + row.map((c,ci)=>{
+      const cls = st && st[ci] ? st[ci] : '';
+      return `<td class="${cls}">${c}</td>`;
+    }).join('') + '</tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+function openDrill(key){
+  const d = DRILL[key];
+  if(!d) return;
+  document.getElementById('modalTitle').textContent = d.title;
+  document.getElementById('modalBody').innerHTML = d.html();
+  document.getElementById('modalMask').classList.add('open');
+}
+function closeDrill(e){
+  if(e && e.target !== document.getElementById('modalMask')) return;
+  document.getElementById('modalMask').classList.remove('open');
+}
+
+/* =========================================================
+   自动刷新（模拟；生产环境替换为 fetch）
+   ========================================================= */
+function jitter(v, range, isFloat=true){
+  const n = v + (Math.random()-0.5)*range;
+  return isFloat ? +n.toFixed(1) : Math.round(n);
+}
+
+function autoUpdate(){
+  /* 服务单小幅波动 */
+  DATA.svcOrder.forEach(i=>{
+    i.count = Math.max(1, jitter(i.count, 6, false));
+    i.closed = Math.min(i.count, Math.max(0, i.closed + (Math.random()>0.4?1:0)));
+  });
+  /* 市场支持单闭环增长 */
+  if(DATA.mktSupport.closed < DATA.mktSupport.total && Math.random()>0.55){
+    DATA.mktSupport.closed += 1;
+  }
+  /* 备件可得率小幅波动 */
+  DATA.partsMonthly.forEach(r=>{ r.avail = Math.min(99, jitter(r.avail, 1.2)); });
+  /* 洞察完成递增（缓慢） */
+  DATA.insight.forEach(i=>{
+    if(i.done < i.total && Math.random()>0.7) i.done += 1;
+  });
+
+  renderSvcOrder(); renderMktSupport(); renderInsight();
+  renderSpectrum(); renderPerf();
+}
+
+/* =========================================================
+   初始化
+   ========================================================= */
+function init(){
+  renderSvcOrder();
+  renderNetwork();
+  renderMktSupport();
+  renderSpectrum();
+  renderPerf();
+  renderPartsNodes();
+  renderInsight();
+
+  /* 时钟 */
+  const clock = ()=>{
+    const d = new Date();
+    document.getElementById('clock').textContent =
+      d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN',{hour12:false});
+  };
+  clock(); setInterval(clock, 1000);
+
+  /* 自动刷新：每 12 秒一次（可调） */
+  setInterval(autoUpdate, 12000);
+
+  /* 滚动区域自动循环（型谱列表） */
+  const scrollEl = document.getElementById('spectrumScroll');
+  let scrollDir = 1;
+  setInterval(()=>{
+    if(scrollEl.scrollHeight <= scrollEl.clientHeight) return;
+    scrollEl.scrollTop += scrollDir;
+    if(scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 1) scrollDir = -1;
+    if(scrollEl.scrollTop <= 0) scrollDir = 1;
+  }, 90);
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
